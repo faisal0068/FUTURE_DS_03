@@ -1,0 +1,397 @@
+<title>Term Deposit Funnel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky filter bar, KPI strip, then a two-column grid of chart panels that stacks on phones.
+   Ink-blue neutrals for a banking analytics desk; blue = series 1 / cellular, orange = series 2 / landline. */
+:root{
+  --page:#f4f6f9; --surface:#ffffff; --ink:#14202e; --ink2:#566273; --grid:#e6eaf0; --axis:#c2c9d3;
+  --border:rgba(20,32,46,.10); --s1:#257de0; --s2:#f47230; --muted:#b9c1cc;
+  --f1:#0f4a96; --f2:#1b64be; --f3:#338ced; --f4:#84b9f3;
+  --good:#006c10; --bad:#c0392b; --chip:#e8eef6; --chipink:#1b3a63;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#0c1117; --surface:#151b23; --ink:#e7edf4; --ink2:#9aa6b4; --grid:#262e38; --axis:#46505c;
+  --border:rgba(255,255,255,.09); --s1:#338ced; --s2:#e76624; --muted:#4a5462;
+  --f1:#9dc8f7; --f2:#6aabf1; --f3:#338ced; --f4:#1b64be;
+  --good:#53c556; --bad:#ff7b72; --chip:#1d2a3a; --chipink:#b6d5f8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#0c1117; --surface:#151b23; --ink:#e7edf4; --ink2:#9aa6b4; --grid:#262e38; --axis:#46505c;
+  --border:rgba(255,255,255,.09); --s1:#338ced; --s2:#e76624; --muted:#4a5462;
+  --f1:#9dc8f7; --f2:#6aabf1; --f3:#338ced; --f4:#1b64be;
+  --good:#53c556; --bad:#ff7b72; --chip:#1d2a3a; --chipink:#b6d5f8; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--surface);border-bottom:1px solid var(--border);padding-block:20px 14px}
+h1{font-size:24px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--ink2);margin:4px 0 0;font-size:13px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--border)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding-block:10px}
+.fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--page)}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--ink2);padding:6px 12px;cursor:pointer;border-right:1px solid var(--border)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--chip);color:var(--chipink);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--s1);outline-offset:-2px}
+.scope{font-size:12px;color:var(--ink2);margin-left:auto}
+main{padding-block:20px 40px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.kpi{background:var(--surface);padding:14px 16px;min-width:0}
+.kpi .l{font-size:12px;color:var(--ink2)}
+.kpi .v{font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.2;margin-top:2px}
+.kpi .d{font-size:12px;color:var(--ink2);font-family:var(--mono)}
+h2.section{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:12px 0 0;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 16px 12px;min-width:0}
+.panel.wide{grid-column:1/-1}
+.panel h3{font-size:15px;margin:0;font-weight:600;line-height:1.3;text-wrap:balance}
+.panel .note{font-size:12px;color:var(--ink2);margin:2px 0 8px}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:var(--sans)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.t-ink{fill:var(--ink)} .t-ink2{fill:var(--ink2)} .t-bad{fill:var(--bad)}
+.m-s1{fill:var(--s1)} .m-s2{fill:var(--s2)} .m-muted{fill:var(--muted)}
+.m-f1{fill:var(--f1)} .m-f2{fill:var(--f2)} .m-f3{fill:var(--f3)} .m-f4{fill:var(--f4)}
+.g-grid{stroke:var(--grid)} .g-axis{stroke:var(--axis)} .g-avg{stroke:var(--ink2);stroke-dasharray:4 3}
+.l-s1{stroke:var(--s1);fill:none;stroke-width:2} .hit{fill:transparent;cursor:default}
+.hit:hover + .mk, .row:hover .mk{opacity:.82}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink2);margin:4px 0 6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px;border-top:1px solid var(--grid);padding-top:10px}
+.stats .v{font-size:20px;font-weight:600}
+.stats .l{font-size:12px;color:var(--ink2)}
+.segpick{margin:8px 0 4px}
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;counter-reset:r}
+.rec{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;min-width:0}
+.rec .num{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+.rec h4{margin:2px 0 4px;font-size:15px;line-height:1.3}
+.rec p{margin:0;color:var(--ink2);font-size:13px}
+.rec .ev{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:12px;background:var(--chip);color:var(--chipink);padding:2px 8px;border-radius:6px}
+.method{font-size:13px;color:var(--ink2);max-width:75ch}
+.method table{border-collapse:collapse;font-size:13px;width:100%}
+.method td,.method th{border-bottom:1px solid var(--grid);padding:6px 8px;text-align:left;vertical-align:top}
+.method th{color:var(--ink);font-weight:600}
+.tw{overflow-x:auto}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;line-height:1.45;padding:8px 10px;border-radius:8px;max-width:240px;box-shadow:0 4px 16px rgba(0,0,0,.18);opacity:0;transition:opacity .08s}
+#tip b{font-weight:600}
+#tip .tn{font-family:var(--mono);opacity:.85}
+@media (max-width:860px){.grid,.recs{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi:last-child{grid-column:1/-1}.scope{margin-left:0}}
+@media (prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+
+<header class="top"><div class="wrap">
+  <h1>Term Deposit Conversion Funnel</h1>
+  <p class="sub">Portuguese bank telemarketing campaigns · 41,176 contacts (12 duplicates removed) · May 2008 to Nov 2010</p>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="fgroup"><span class="flabel" id="yl">Year</span>
+    <div class="seg" role="group" aria-labelledby="yl" id="f-year">
+      <button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="2008" aria-pressed="false">2008</button><button type="button" data-v="2009" aria-pressed="false">2009</button><button type="button" data-v="2010" aria-pressed="false">2010</button>
+    </div></div>
+  <div class="fgroup"><span class="flabel" id="cl">Channel</span>
+    <div class="seg" role="group" aria-labelledby="cl" id="f-ch">
+      <button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="cellular" aria-pressed="false">Mobile</button><button type="button" data-v="telephone" aria-pressed="false">Landline</button>
+    </div></div>
+  <span class="scope" id="scope"></span>
+</div></div>
+
+<div class="wrap"><main>
+  <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+  <h2 class="section">Funnel</h2>
+  <div class="grid">
+    <div class="panel"><h3>The biggest leak is between lead and qualified</h3>
+      <p class="note">Reach = every contact · Lead = call of 60 s or more · Qualified = call of 3 min or more · Customer = subscribed</p>
+      <div class="chart" id="c-funnel"></div></div>
+    <div class="panel"><h3>Longer calls convert far more</h3>
+      <p class="note">Conversion rate by call length. Length is known only after the call, so it shows engagement, not who to target.</p>
+      <div class="chart" id="c-dur"></div></div>
+  </div>
+
+  <h2 class="section">Channel &amp; campaign</h2>
+  <div class="grid">
+    <div class="panel"><h3>Mobile beats landline in every year</h3>
+      <p class="note">Conversion rate by year and channel. Fixed view: ignores the filters above.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Mobile</span><span><i style="background:var(--s2)"></i>Landline</span></div>
+      <div class="chart" id="c-chyear"></div>
+      <p class="note">The overall gap (14.7% vs 5.2%) overstates the channel effect, because most landline calls were made in weak 2008. After adjusting for timing and segment, mobile has about 27% better odds.</p></div>
+    <div class="panel"><h3>Each extra call converts less</h3>
+      <p class="note">Conversion rate by number of calls to the same client in one campaign (15 = 15 or more)</p>
+      <div class="chart" id="c-calls"></div>
+      <div class="stats" id="effort"></div></div>
+    <div class="panel"><h3>Past converters convert at 65%</h3>
+      <p class="note">Conversion rate by outcome of the previous campaign</p>
+      <div class="chart" id="c-pout"></div></div>
+    <div class="panel"><h3>Returning prospects convert 3× better</h3>
+      <p class="note">New = never contacted before · Returning = contacted in an earlier campaign</p>
+      <div class="chart" id="c-ret"></div></div>
+  </div>
+
+  <h2 class="section">Time</h2>
+  <div class="grid">
+    <div class="panel wide"><h3>Conversion climbed as call volume fell</h3>
+      <p class="note">Monthly conversion rate (top) and monthly contacts (bottom). Hollow points have fewer than 100 contacts. Jan and Feb had no campaigns.</p>
+      <div class="chart" id="c-trend"></div>
+      <div class="chart" id="c-vol"></div></div>
+    <div class="panel"><h3>May holds a third of calls but converts at 6%</h3>
+      <p class="note">Conversion rate by calendar month, all years combined</p>
+      <div class="chart" id="c-month"></div></div>
+    <div class="panel"><h3>Day of week barely matters</h3>
+      <p class="note">Conversion rate by weekday</p>
+      <div class="chart" id="c-day"></div></div>
+  </div>
+
+  <h2 class="section">Segments</h2>
+  <div class="grid">
+    <div class="panel wide"><h3>Students, retirees and the over-65s convert best</h3>
+      <p class="note">Conversion rate by segment, with share of contacts. Grey bars have fewer than 50 contacts.</p>
+      <div class="segpick"><div class="seg" role="group" aria-label="Segment" id="f-seg">
+        <button type="button" data-v="job" aria-pressed="true">Job</button><button type="button" data-v="age_band" aria-pressed="false">Age</button><button type="button" data-v="education" aria-pressed="false">Education</button><button type="button" data-v="marital" aria-pressed="false">Marital</button><button type="button" data-v="default" aria-pressed="false">Credit default</button>
+      </div></div>
+      <div class="chart" id="c-seg"></div></div>
+  </div>
+
+  <h2 class="section">Recommendations</h2>
+  <p class="note" style="margin:-8px 0 0">Based on the full dataset; the filters above do not change these figures.</p>
+  <div class="recs">
+    <div class="rec"><div class="num">1 · Campaign</div><h4>Cap calls at 3 per prospect</h4><p>Move the freed capacity to fresh, high-propensity prospects. Calls 1–3 cost about 13 calls per customer; calls 4+ cost about 92.</p><span class="ev">26.5% of calls → 12% of customers</span></div>
+    <div class="rec"><div class="num">2 · Targeting</div><h4>Call past converters first</h4><p>Build a warm list from previous campaigns. Even past non-converters (14.2%) beat new prospects (8.8%).</p><span class="ev">65.1% conversion, 3.3% of contacts</span></div>
+    <div class="rec"><div class="num">3 · Timing</div><h4>Replace big blitzes with steady monthly campaigns</h4><p>Monthly volume and conversion move in opposite directions. Spread May's volume across the year.</p><span class="ev">May: 33% of calls at 6.4% · r = −0.67</span></div>
+    <div class="rec"><div class="num">4 · Channel</div><h4>Make mobile the default channel</h4><p>Use landlines only when no mobile number exists. The edge holds in every year.</p><span class="ev">+27% odds after controls</span></div>
+    <div class="rec"><div class="num">5 · Targeting</div><h4>Re-weight call lists by segment</h4><p>Prioritise students, retirees, under-25s and over-65s. Deprioritise blue-collar, services and unknown-default clients. Rank lists with a propensity score that excludes call length.</p><span class="ev">Students 31.4% · blue-collar 6.9%</span></div>
+    <div class="rec"><div class="num">6 · Call quality</div><h4>Coach agents on the first 3 minutes</h4><p>Test openings and needs questions where most engaged prospects end the call.</p><span class="ev">16,400 leads lost before 3 min</span></div>
+    <div class="rec"><div class="num">7 · Reporting</div><h4>Review this funnel every month</h4><p>Track reach to lead, lead to qualified, qualified to customer and calls per customer, so leaks show early.</p><span class="ev">Overall: 11.3% · 22.8 calls/customer</span></div>
+    <div class="rec"><div class="num">Caveat</div><h4>These are patterns, not proven causes</h4><p>Year-over-year gains coincide with falling interest rates and shrinking volume, and this data cannot separate the two. Test changes with a control group.</p><span class="ev">Euribor vs conversion r = −0.70</span></div>
+  </div>
+
+  <h2 class="section">Data &amp; method</h2>
+  <div class="panel wide method">
+    <p>Source: bank-additional-full.csv (41,188 rows). Cleaning removed 12 exact duplicates, kept "unknown" as its own category, recoded pdays = 999 as "never contacted", and inferred the year from row order. Differences were tested with chi-square tests; every factor below is significant at p &lt; 0.001 except where noted.</p>
+    <div class="tw"><table>
+      <tr><th>Factor</th><th>Chi-square</th><th>Result</th></tr>
+      <tr><td>Year</td><td>5,354</td><td>Significant</td></tr>
+      <tr><td>Previous outcome</td><td>4,230</td><td>Significant</td></tr>
+      <tr><td>Month</td><td>3,103</td><td>Significant</td></tr>
+      <tr><td>Age band</td><td>1,214</td><td>Significant</td></tr>
+      <tr><td>Job</td><td>962</td><td>Significant</td></tr>
+      <tr><td>Channel</td><td>862</td><td>Significant</td></tr>
+      <tr><td>Calls in campaign</td><td>205</td><td>Significant</td></tr>
+      <tr><td>Day of week</td><td>26</td><td>Significant (p = 0.00003), small effect</td></tr>
+      <tr><td>Housing loan / personal loan</td><td>5.7 / 1.1</td><td>Not significant (p = 0.06 / 0.58)</td></tr>
+    </table></div>
+    <p>Dataset: Moro, S., Rita, P., &amp; Cortez, P. (2014). Bank Marketing. UCI Machine Learning Repository, CC BY 4.0. <a href="https://doi.org/10.24432/C5K306" style="color:var(--s1)">doi.org/10.24432/C5K306</a></p>
+  </div>
+</main></div>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script>
+const D = {"month":[[2008,"cellular","aug",5026,259,4567,1997,14138],[2008,"cellular","dec",2,0,1,1,2],[2008,"cellular","jul",5693,378,5213,2894,17744],[2008,"cellular","nov",3248,163,2899,1453,6111],[2008,"cellular","oct",1,0,0,0,1],[2008,"telephone","aug",147,12,111,49,562],[2008,"telephone","dec",8,1,5,2,8],[2008,"telephone","jul",988,29,813,424,3880],[2008,"telephone","jun",4374,188,3666,1937,14685],[2008,"telephone","may",7762,240,7164,4248,19504],[2008,"telephone","nov",367,27,271,117,800],[2008,"telephone","oct",66,42,52,27,66],[2009,"cellular","apr",2293,416,2116,1352,4305],[2009,"cellular","aug",702,250,686,366,1192],[2009,"cellular","dec",147,78,146,106,318],[2009,"cellular","jul",152,56,149,90,314],[2009,"cellular","jun",654,251,639,336,1095],[2009,"cellular","mar",262,120,248,111,657],[2009,"cellular","may",5346,506,4683,2795,12160],[2009,"cellular","nov",311,150,305,162,569],[2009,"cellular","oct",390,165,383,204,579],[2009,"cellular","sep",238,97,232,121,382],[2009,"telephone","apr",164,26,140,68,452],[2009,"telephone","aug",68,14,66,35,136],[2009,"telephone","dec",25,10,24,17,65],[2009,"telephone","jul",25,9,24,17,74],[2009,"telephone","jun",61,13,55,33,157],[2009,"telephone","mar",20,6,17,7,51],[2009,"telephone","may",447,18,293,152,1524],[2009,"telephone","nov",46,18,44,26,117],[2009,"telephone","oct",56,15,56,34,100],[2009,"telephone","sep",29,9,29,21,66],[2010,"cellular","apr",151,77,151,100,319],[2010,"cellular","aug",179,110,179,135,371],[2010,"cellular","jul",247,156,246,187,562],[2010,"cellular","jun",166,98,166,131,323],[2010,"cellular","mar",224,132,223,148,404],[2010,"cellular","may",171,108,171,127,324],[2010,"cellular","nov",116,53,116,87,209],[2010,"cellular","oct",172,88,172,125,313],[2010,"cellular","sep",244,141,243,186,469],[2010,"telephone","apr",23,20,23,19,48],[2010,"telephone","aug",54,10,25,16,73],[2010,"telephone","jul",64,20,32,27,95],[2010,"telephone","jun",63,9,29,21,78],[2010,"telephone","mar",40,18,36,27,91],[2010,"telephone","may",41,14,30,19,76],[2010,"telephone","nov",12,5,11,8,22],[2010,"telephone","oct",32,5,18,12,50],[2010,"telephone","sep",59,9,29,20,94]],"day_of_week":[[2008,"cellular","fri",2209,135,1947,970,5648],[2008,"cellular","mon",2827,144,2597,1261,7888],[2008,"cellular","thu",3136,169,2734,1402,9518],[2008,"cellular","tue",2905,159,2711,1336,7687],[2008,"cellular","wed",2893,193,2691,1376,7255],[2008,"telephone","fri",2948,127,2415,1359,9709],[2008,"telephone","mon",2660,96,2414,1295,7747],[2008,"telephone","thu",2565,102,2251,1269,7080],[2008,"telephone","tue",2718,95,2466,1419,7107],[2008,"telephone","wed",2821,119,2536,1462,7862],[2009,"cellular","fri",2141,383,1920,1137,4620],[2009,"cellular","mon",2339,398,2048,1161,5192],[2009,"cellular","thu",2278,493,2125,1306,4451],[2009,"cellular","tue",1872,435,1745,1028,3632],[2009,"cellular","wed",1865,380,1749,1011,3676],[2009,"telephone","fri",177,28,141,75,531],[2009,"telephone","mon",229,24,174,92,719],[2009,"telephone","thu",176,27,138,74,470],[2009,"telephone","tue",176,28,146,94,513],[2009,"telephone","wed",183,31,149,75,509],[2010,"cellular","fri",294,158,293,204,682],[2010,"cellular","mon",367,166,367,238,815],[2010,"cellular","thu",388,229,388,300,727],[2010,"cellular","tue",327,211,326,254,568],[2010,"cellular","wed",294,199,293,230,502],[2010,"telephone","fri",57,15,31,24,95],[2010,"telephone","mon",90,19,51,33,162],[2010,"telephone","thu",75,24,52,38,126],[2010,"telephone","tue",88,25,44,34,121],[2010,"telephone","wed",78,27,55,40,123]],"calls_bucket":[[2008,"cellular","1",5766,313,5358,2639,5766],[2008,"cellular","11+",361,9,178,79,5781],[2008,"cellular","2",3376,207,3173,1630,6752],[2008,"cellular","3",1956,119,1812,940,5868],[2008,"cellular","4-5",1563,95,1405,691,6869],[2008,"cellular","6-10",948,57,754,366,6960],[2008,"telephone","1",5288,228,4726,2647,5288],[2008,"telephone","11+",456,15,248,133,7631],[2008,"telephone","2",3630,136,3371,2011,7260],[2008,"telephone","3",1871,73,1657,929,5613],[2008,"telephone","4-5",1485,48,1290,673,6467],[2008,"telephone","6-10",982,39,790,411,7246],[2009,"cellular","1",5187,1127,4898,2886,5187],[2009,"cellular","11+",40,2,21,8,499],[2009,"cellular","2",2821,556,2680,1629,5642],[2009,"cellular","3",1136,227,1045,632,3408],[2009,"cellular","4-5",889,144,716,364,3903],[2009,"cellular","6-10",422,33,227,124,2932],[2009,"telephone","1",308,61,250,141,308],[2009,"telephone","11+",10,1,7,4,138],[2009,"telephone","2",217,34,190,110,434],[2009,"telephone","3",141,20,124,66,423],[2009,"telephone","4-5",160,13,121,60,703],[2009,"telephone","6-10",105,9,56,29,736],[2010,"cellular","1",801,507,800,628,801],[2010,"cellular","11+",2,0,2,1,27],[2010,"cellular","2",478,257,478,334,956],[2010,"cellular","3",211,119,211,145,633],[2010,"cellular","4-5",129,62,127,88,550],[2010,"cellular","6-10",49,18,49,30,327],[2010,"telephone","1",284,63,130,86,284],[2010,"telephone","2",46,21,45,39,92],[2010,"telephone","3",25,16,25,21,75],[2010,"telephone","4-5",23,7,23,16,103],[2010,"telephone","6-10",10,3,10,7,73]],"poutcome":[[2008,"cellular","failure",652,22,573,248,1198],[2008,"cellular","nonexistent",13286,775,12077,6079,36733],[2008,"cellular","success",32,3,30,18,65],[2008,"telephone","failure",47,2,41,21,107],[2008,"telephone","nonexistent",13662,537,12038,6781,39392],[2008,"telephone","success",3,0,3,2,6],[2009,"cellular","failure",2811,372,2564,1424,5619],[2009,"cellular","nonexistent",7028,1347,6382,3806,14817],[2009,"cellular","success",656,370,641,413,1135],[2009,"telephone","failure",175,13,138,78,498],[2009,"telephone","nonexistent",732,103,577,310,2158],[2009,"telephone","success",34,22,33,22,86],[2010,"cellular","failure",489,177,488,309,964],[2010,"cellular","nonexistent",599,331,597,448,1249],[2010,"cellular","success",582,455,582,469,1081],[2010,"telephone","failure",78,19,59,47,140],[2010,"telephone","nonexistent",244,47,114,67,377],[2010,"telephone","success",66,44,60,55,110]],"job":[[2008,"cellular","admin.",3908,223,3511,1740,11140],[2008,"cellular","blue-collar",2518,145,2325,1253,6492],[2008,"cellular","entrepreneur",505,31,454,241,1276],[2008,"cellular","housemaid",435,13,400,192,1247],[2008,"cellular","management",1080,72,989,506,2655],[2008,"cellular","retired",412,31,372,192,1226],[2008,"cellular","self-employed",504,33,447,219,1388],[2008,"cellular","services",1173,75,1065,539,3170],[2008,"cellular","student",80,3,77,37,191],[2008,"cellular","technician",2936,154,2670,1253,8079],[2008,"cellular","unemployed",325,15,292,134,823],[2008,"cellular","unknown",94,5,78,39,309],[2008,"telephone","admin.",2919,113,2529,1392,8592],[2008,"telephone","blue-collar",3953,158,3506,2019,11270],[2008,"telephone","entrepreneur",561,27,498,274,1592],[2008,"telephone","housemaid",389,14,352,190,1046],[2008,"telephone","management",935,36,811,465,2783],[2008,"telephone","retired",383,16,335,188,1208],[2008,"telephone","self-employed",488,15,422,226,1517],[2008,"telephone","services",1546,57,1399,785,4294],[2008,"telephone","student",113,11,104,60,311],[2008,"telephone","technician",1934,75,1702,966,5397],[2008,"telephone","unemployed",337,9,287,161,1085],[2008,"telephone","unknown",154,8,137,78,410],[2009,"cellular","admin.",2680,619,2467,1391,5609],[2009,"cellular","blue-collar",2474,257,2214,1364,5160],[2009,"cellular","entrepreneur",332,49,305,187,688],[2009,"cellular","housemaid",160,43,148,82,334],[2009,"cellular","management",724,147,672,379,1395],[2009,"cellular","retired",582,225,565,300,1093],[2009,"cellular","self-employed",346,75,329,178,676],[2009,"cellular","services",1043,130,933,591,2311],[2009,"cellular","student",424,146,395,235,820],[2009,"cellular","technician",1438,318,1289,770,2938],[2009,"cellular","unemployed",233,66,214,136,444],[2009,"cellular","unknown",59,14,56,30,103],[2009,"telephone","admin.",271,54,213,116,793],[2009,"telephone","blue-collar",172,11,124,71,529],[2009,"telephone","entrepreneur",32,6,26,13,88],[2009,"telephone","housemaid",21,5,20,16,59],[2009,"telephone","management",65,11,57,39,164],[2009,"telephone","retired",67,12,63,28,157],[2009,"telephone","self-employed",30,2,24,9,87],[2009,"telephone","services",82,7,62,33,253],[2009,"telephone","student",49,6,41,19,149],[2009,"telephone","technician",114,16,87,53,361],[2009,"telephone","unemployed",33,7,27,11,92],[2009,"telephone","unknown",5,1,4,2,10],[2010,"cellular","admin.",535,316,534,394,1033],[2010,"cellular","blue-collar",98,57,98,72,178],[2010,"cellular","entrepreneur",18,9,18,13,32],[2010,"cellular","housemaid",45,27,45,30,90],[2010,"cellular","management",98,55,97,71,212],[2010,"cellular","retired",237,133,236,178,492],[2010,"cellular","self-employed",43,21,43,29,92],[2010,"cellular","services",93,49,93,62,202],[2010,"cellular","student",167,95,167,129,302],[2010,"cellular","technician",259,152,259,188,508],[2010,"cellular","unemployed",62,42,62,50,119],[2010,"cellular","unknown",15,7,15,10,34],[2010,"telephone","admin.",106,26,65,47,168],[2010,"telephone","blue-collar",38,10,18,12,46],[2010,"telephone","entrepreneur",8,2,2,2,16],[2010,"telephone","housemaid",10,4,7,6,22],[2010,"telephone","management",22,7,13,8,31],[2010,"telephone","retired",37,17,33,26,82],[2010,"telephone","self-employed",10,3,6,2,21],[2010,"telephone","services",30,5,12,7,39],[2010,"telephone","student",42,14,30,25,68],[2010,"telephone","technician",58,15,34,23,89],[2010,"telephone","unemployed",24,5,10,8,37],[2010,"telephone","unknown",3,2,3,3,8]],"age_band":[[2008,"cellular","25-34",4630,288,4231,2154,12104],[2008,"cellular","35-44",4350,254,3929,1977,12025],[2008,"cellular","45-54",3474,166,3141,1524,9459],[2008,"cellular","55-64",1291,75,1170,572,3852],[2008,"cellular","<25",225,17,209,118,556],[2008,"telephone","25-34",4008,174,3550,1988,11661],[2008,"telephone","35-44",5200,199,4567,2574,14859],[2008,"telephone","45-54",3157,110,2807,1567,9185],[2008,"telephone","55-64",1175,48,999,583,3313],[2008,"telephone","<25",172,8,159,92,487],[2009,"cellular","25-34",3890,782,3541,2029,8281],[2009,"cellular","35-44",3309,468,2991,1826,6658],[2009,"cellular","45-54",1646,305,1498,902,3383],[2009,"cellular","55-64",797,225,754,441,1498],[2009,"cellular","65+",379,163,373,190,713],[2009,"cellular","<25",474,146,430,255,1038],[2009,"telephone","25-34",380,57,295,156,1182],[2009,"telephone","35-44",253,31,190,107,698],[2009,"telephone","45-54",144,21,115,73,402],[2009,"telephone","55-64",84,17,78,41,249],[2009,"telephone","65+",41,8,39,19,101],[2009,"telephone","<25",39,4,31,14,110],[2010,"cellular","25-34",606,333,604,429,1183],[2010,"cellular","35-44",308,192,308,239,600],[2010,"cellular","45-54",226,131,226,167,458],[2010,"cellular","55-64",191,109,191,137,372],[2010,"cellular","65+",212,126,211,158,437],[2010,"cellular","<25",127,72,127,96,244],[2010,"telephone","25-34",170,32,84,56,240],[2010,"telephone","35-44",75,24,46,30,114],[2010,"telephone","45-54",55,19,36,27,91],[2010,"telephone","55-64",28,10,19,16,63],[2010,"telephone","65+",30,16,30,24,76],[2010,"telephone","<25",30,9,18,16,43]],"returning":[[2008,"cellular","new",13286,775,12077,6079,36733],[2008,"cellular","returning",684,25,603,266,1263],[2008,"telephone","new",13662,537,12038,6781,39392],[2008,"telephone","returning",50,2,44,23,113],[2009,"cellular","new",7028,1347,6382,3806,14817],[2009,"cellular","returning",3467,742,3205,1837,6754],[2009,"telephone","new",732,103,577,310,2158],[2009,"telephone","returning",209,35,171,100,584],[2010,"cellular","new",599,331,597,448,1249],[2010,"cellular","returning",1071,632,1070,778,2045],[2010,"telephone","new",244,47,114,67,377],[2010,"telephone","returning",144,63,119,102,250]],"dur_band":[[2008,"cellular","1-3 min",6335,2,6335,0,15835],[2008,"cellular","10+ min",1261,600,1261,1261,3293],[2008,"cellular","3-5 min",2786,9,2786,2786,6654],[2008,"cellular","5-10 min",2298,189,2298,2298,5554],[2008,"cellular","<1 min",1290,0,0,0,6660],[2008,"telephone","1-3 min",5278,30,5278,0,14280],[2008,"telephone","10+ min",1046,385,1046,1046,2826],[2008,"telephone","3-5 min",3232,22,3232,3232,8098],[2008,"telephone","5-10 min",2526,101,2526,2526,6484],[2008,"telephone","<1 min",1630,1,0,0,7817],[2009,"cellular","1-3 min",3944,396,3944,0,7757],[2009,"cellular","10+ min",901,501,901,901,1783],[2009,"cellular","3-5 min",2508,504,2508,2508,4675],[2009,"cellular","5-10 min",2234,688,2234,2234,4109],[2009,"cellular","<1 min",908,0,0,0,3247],[2009,"telephone","1-3 min",338,19,338,0,954],[2009,"telephone","10+ min",63,34,63,63,175],[2009,"telephone","3-5 min",194,37,194,194,484],[2009,"telephone","5-10 min",153,48,153,153,413],[2009,"telephone","<1 min",193,0,0,0,716],[2010,"cellular","1-3 min",441,103,441,0,964],[2010,"cellular","10+ min",182,151,182,182,358],[2010,"cellular","3-5 min",561,346,561,561,1084],[2010,"cellular","5-10 min",483,363,483,483,879],[2010,"cellular","<1 min",3,0,0,0,9],[2010,"telephone","1-3 min",64,7,64,0,121],[2010,"telephone","10+ min",25,19,25,25,45],[2010,"telephone","3-5 min",68,32,68,68,124],[2010,"telephone","5-10 min",76,52,76,76,181],[2010,"telephone","<1 min",155,0,0,0,156]],"education":[[2008,"cellular","basic.4y",1220,55,1131,571,3356],[2008,"cellular","basic.6y",612,36,566,303,1625],[2008,"cellular","basic.9y",1721,111,1577,833,4380],[2008,"cellular","high.school",2941,180,2666,1372,8052],[2008,"cellular","illiterate",10,1,9,2,22],[2008,"cellular","professional.course",2056,107,1866,886,5706],[2008,"cellular","university.degree",4918,283,4427,2152,13369],[2008,"cellular","unknown",492,27,438,226,1486],[2008,"telephone","basic.4y",1715,55,1513,854,4951],[2008,"telephone","basic.6y",997,44,881,503,2702],[2008,"telephone","basic.9y",2421,93,2172,1235,6973],[2008,"telephone","high.school",3270,129,2916,1623,9313],[2008,"telephone","illiterate",2,0,2,2,3],[2008,"telephone","professional.course",1591,59,1393,780,4489],[2008,"telephone","university.degree",3064,136,2634,1483,9281],[2008,"telephone","unknown",652,23,571,324,1793],[2009,"cellular","basic.4y",964,197,902,553,1941],[2009,"cellular","basic.6y",610,84,549,312,1361],[2009,"cellular","basic.9y",1639,202,1457,896,3352],[2009,"cellular","high.school",2630,464,2378,1437,5538],[2009,"cellular","illiterate",5,2,5,2,13],[2009,"cellular","professional.course",1185,259,1073,649,2422],[2009,"cellular","university.degree",3076,778,2862,1589,6153],[2009,"cellular","unknown",386,103,361,205,791],[2009,"telephone","basic.4y",76,9,64,36,212],[2009,"telephone","basic.6y",39,6,28,17,118],[2009,"telephone","basic.9y",141,10,105,58,404],[2009,"telephone","high.school",216,28,165,89,683],[2009,"telephone","illiterate",1,1,1,0,3],[2009,"telephone","professional.course",112,14,83,44,345],[2009,"telephone","university.degree",318,60,270,142,856],[2009,"telephone","unknown",38,10,32,24,121],[2010,"cellular","basic.4y",166,98,166,126,330],[2010,"cellular","basic.6y",25,18,25,18,44],[2010,"cellular","basic.9y",92,51,92,67,157],[2010,"cellular","high.school",354,203,353,263,711],[2010,"cellular","professional.course",234,141,233,177,481],[2010,"cellular","university.degree",660,376,659,471,1313],[2010,"cellular","unknown",139,76,139,104,258],[2010,"telephone","basic.4y",35,14,26,22,70],[2010,"telephone","basic.6y",8,0,3,0,8],[2010,"telephone","basic.9y",31,6,15,10,42],[2010,"telephone","high.school",101,27,48,38,138],[2010,"telephone","professional.course",62,15,35,27,112],[2010,"telephone","university.degree",128,36,86,56,213],[2010,"telephone","unknown",23,12,20,16,44]],"marital":[[2008,"cellular","divorced",1673,101,1528,775,4648],[2008,"cellular","married",8547,475,7736,3857,23101],[2008,"cellular","single",3728,220,3395,1699,10182],[2008,"cellular","unknown",22,4,21,14,65],[2008,"telephone","divorced",1560,53,1373,782,4383],[2008,"telephone","married",9042,345,7980,4470,26016],[2008,"telephone","single",3085,140,2710,1538,8979],[2008,"telephone","unknown",25,1,19,14,127],[2009,"cellular","divorced",1057,185,955,558,2247],[2009,"cellular","married",5847,1103,5373,3170,11689],[2009,"cellular","single",3563,796,3232,1898,7587],[2009,"cellular","unknown",28,5,27,17,48],[2009,"telephone","divorced",99,12,78,38,328],[2009,"telephone","married",502,72,410,235,1406],[2009,"telephone","single",338,54,258,137,999],[2009,"telephone","unknown",2,0,2,0,9],[2010,"cellular","divorced",177,111,177,131,369],[2010,"cellular","married",807,479,804,596,1583],[2010,"cellular","single",683,371,683,498,1336],[2010,"cellular","unknown",3,2,3,1,6],[2010,"telephone","divorced",45,14,28,22,75],[2010,"telephone","married",176,57,111,79,329],[2010,"telephone","single",167,39,94,68,223]],"default":[[2008,"cellular","no",10923,638,9909,4992,29551],[2008,"cellular","unknown",3044,162,2768,1353,8441],[2008,"cellular","yes",3,0,3,0,4],[2008,"telephone","no",9578,394,8454,4731,27444],[2008,"telephone","unknown",4134,145,3628,2073,12061],[2009,"cellular","no",9214,1980,8455,4941,18832],[2009,"cellular","unknown",1281,109,1132,702,2739],[2009,"telephone","no",847,135,684,375,2464],[2009,"telephone","unknown",94,3,64,35,278],[2010,"cellular","no",1632,943,1629,1204,3216],[2010,"cellular","unknown",38,20,38,22,78],[2010,"telephone","no",383,106,228,164,621],[2010,"telephone","unknown",5,4,5,5,6]],"campaign_k":[[2008,"cellular","1",5766,313,5358,2639,5766],[2008,"cellular","10",98,4,63,24,980],[2008,"cellular","11",82,5,54,26,902],[2008,"cellular","12",44,1,22,12,528],[2008,"cellular","13",44,2,25,11,572],[2008,"cellular","14",30,0,13,6,420],[2008,"cellular","15",161,1,64,24,3359],[2008,"cellular","2",3376,207,3173,1630,6752],[2008,"cellular","3",1956,119,1812,940,5868],[2008,"cellular","4",946,60,865,430,3784],[2008,"cellular","5",617,35,540,261,3085],[2008,"cellular","6",348,23,303,145,2088],[2008,"cellular","7",242,13,200,100,1694],[2008,"cellular","8",142,6,105,51,1136],[2008,"cellular","9",118,11,83,46,1062],[2008,"telephone","1",5288,228,4726,2647,5288],[2008,"telephone","10",104,4,77,40,1040],[2008,"telephone","11",74,6,50,32,814],[2008,"telephone","12",67,2,45,27,804],[2008,"telephone","13",42,1,24,11,546],[2008,"telephone","14",38,1,23,10,532],[2008,"telephone","15",235,5,106,53,4935],[2008,"telephone","2",3630,136,3371,2011,7260],[2008,"telephone","3",1871,73,1657,929,5613],[2008,"telephone","4",958,32,843,431,3832],[2008,"telephone","5",527,16,447,242,2635],[2008,"telephone","6",352,18,309,158,2112],[2008,"telephone","7",238,6,191,101,1666],[2008,"telephone","8",164,6,118,58,1312],[2008,"telephone","9",124,5,95,54,1116],[2009,"cellular","1",5187,1127,4898,2886,5187],[2009,"cellular","10",16,2,11,7,160],[2009,"cellular","11",18,1,7,4,198],[2009,"cellular","12",10,0,6,1,120],[2009,"cellular","13",5,1,3,1,65],[2009,"cellular","14",1,0,0,0,14],[2009,"cellular","15",6,0,5,2,102],[2009,"cellular","2",2821,556,2680,1629,5642],[2009,"cellular","3",1136,227,1045,632,3408],[2009,"cellular","4",542,97,470,236,2168],[2009,"cellular","5",347,47,246,128,1735],[2009,"cellular","6",200,14,122,67,1200],[2009,"cellular","7",104,12,58,31,728],[2009,"cellular","8",74,4,26,16,592],[2009,"cellular","9",28,1,10,3,252],[2009,"telephone","1",308,61,250,141,308],[2009,"telephone","10",5,1,3,1,50],[2009,"telephone","11",2,0,1,0,22],[2009,"telephone","12",4,0,2,1,48],[2009,"telephone","13",1,0,1,1,13],[2009,"telephone","15",3,1,3,2,55],[2009,"telephone","2",217,34,190,110,434],[2009,"telephone","3",141,20,124,66,423],[2009,"telephone","4",97,11,79,44,388],[2009,"telephone","5",63,2,42,16,315],[2009,"telephone","6",48,5,24,14,288],[2009,"telephone","7",27,2,14,8,189],[2009,"telephone","8",16,1,12,4,128],[2009,"telephone","9",9,0,3,2,81],[2010,"cellular","1",801,507,800,628,801],[2010,"cellular","10",2,1,2,2,20],[2010,"cellular","11",1,0,1,0,11],[2010,"cellular","15",1,0,1,1,16],[2010,"cellular","2",478,257,478,334,956],[2010,"cellular","3",211,119,211,145,633],[2010,"cellular","4",95,45,93,66,380],[2010,"cellular","5",34,17,34,22,170],[2010,"cellular","6",29,14,29,18,174],[2010,"cellular","7",13,3,13,9,91],[2010,"cellular","8",3,0,3,0,24],[2010,"cellular","9",2,0,2,1,18],[2010,"telephone","1",284,63,130,86,284],[2010,"telephone","2",46,21,45,39,92],[2010,"telephone","3",25,16,25,21,75],[2010,"telephone","4",12,4,12,9,48],[2010,"telephone","5",11,3,11,7,55],[2010,"telephone","6",2,1,2,1,12],[2010,"telephone","7",5,2,5,4,35],[2010,"telephone","8",1,0,1,0,8],[2010,"telephone","9",2,0,2,2,18]],"period":[[2008,"cellular","2008-07",5693,378,5213,2894,17744],[2008,"cellular","2008-08",5026,259,4567,1997,14138],[2008,"cellular","2008-10",1,0,0,0,1],[2008,"cellular","2008-11",3248,163,2899,1453,6111],[2008,"cellular","2008-12",2,0,1,1,2],[2008,"telephone","2008-05",7762,240,7164,4248,19504],[2008,"telephone","2008-06",4374,188,3666,1937,14685],[2008,"telephone","2008-07",988,29,813,424,3880],[2008,"telephone","2008-08",147,12,111,49,562],[2008,"telephone","2008-10",66,42,52,27,66],[2008,"telephone","2008-11",367,27,271,117,800],[2008,"telephone","2008-12",8,1,5,2,8],[2009,"cellular","2009-03",262,120,248,111,657],[2009,"cellular","2009-04",2293,416,2116,1352,4305],[2009,"cellular","2009-05",5346,506,4683,2795,12160],[2009,"cellular","2009-06",654,251,639,336,1095],[2009,"cellular","2009-07",152,56,149,90,314],[2009,"cellular","2009-08",702,250,686,366,1192],[2009,"cellular","2009-09",238,97,232,121,382],[2009,"cellular","2009-10",390,165,383,204,579],[2009,"cellular","2009-11",311,150,305,162,569],[2009,"cellular","2009-12",147,78,146,106,318],[2009,"telephone","2009-03",20,6,17,7,51],[2009,"telephone","2009-04",164,26,140,68,452],[2009,"telephone","2009-05",447,18,293,152,1524],[2009,"telephone","2009-06",61,13,55,33,157],[2009,"telephone","2009-07",25,9,24,17,74],[2009,"telephone","2009-08",68,14,66,35,136],[2009,"telephone","2009-09",29,9,29,21,66],[2009,"telephone","2009-10",56,15,56,34,100],[2009,"telephone","2009-11",46,18,44,26,117],[2009,"telephone","2009-12",25,10,24,17,65],[2010,"cellular","2010-03",224,132,223,148,404],[2010,"cellular","2010-04",151,77,151,100,319],[2010,"cellular","2010-05",171,108,171,127,324],[2010,"cellular","2010-06",166,98,166,131,323],[2010,"cellular","2010-07",247,156,246,187,562],[2010,"cellular","2010-08",179,110,179,135,371],[2010,"cellular","2010-09",244,141,243,186,469],[2010,"cellular","2010-10",172,88,172,125,313],[2010,"cellular","2010-11",116,53,116,87,209],[2010,"telephone","2010-03",40,18,36,27,91],[2010,"telephone","2010-04",23,20,23,19,48],[2010,"telephone","2010-05",41,14,30,19,76],[2010,"telephone","2010-06",63,9,29,21,78],[2010,"telephone","2010-07",64,20,32,27,95],[2010,"telephone","2010-08",54,10,25,16,73],[2010,"telephone","2010-09",59,9,29,20,94],[2010,"telephone","2010-10",32,5,18,12,50],[2010,"telephone","2010-11",12,5,11,8,22]],"total":[[2008,"cellular",13970,800,12680,6345,37996,800,798],[2008,"telephone",13712,539,12082,6804,39505,538,508],[2009,"cellular",10495,2089,9587,5643,21571,2089,1693],[2009,"telephone",941,138,748,410,2742,138,119],[2010,"cellular",1670,963,1667,1226,3294,963,860],[2010,"telephone",388,110,233,169,627,110,103]]};
+const st = {year:'all', ch:'all', seg:'job'};
+const pct = (v,d=1) => v==null||isNaN(v) ? '–' : (v*100).toFixed(d)+'%';
+const num = v => Math.round(v).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const keep = r => (st.year==='all' || String(r[0])===st.year) && (st.ch==='all' || r[1]===st.ch);
+function agg(dim){
+  const m = new Map();
+  for (const r of D[dim]) { if (!keep(r)) continue;
+    const a = m.get(r[2]) || {k:r[2], n:0, c:0, l:0, q:0, s:0};
+    a.n+=r[3]; a.c+=r[4]; a.l+=r[5]; a.q+=r[6]; a.s+=r[7]; m.set(r[2], a); }
+  for (const a of m.values()) a.rate = a.n ? a.c/a.n : null;
+  return m;
+}
+function totals(){
+  const t = {n:0,c:0,l:0,q:0,s:0,cl:0,cq:0};
+  for (const r of D.total) { if (!keep(r)) continue; t.n+=r[2]; t.c+=r[3]; t.l+=r[4]; t.q+=r[5]; t.s+=r[6]; t.cl+=r[7]; t.cq+=r[8]; }
+  t.rate = t.n ? t.c/t.n : 0; return t;
+}
+function niceStep(max, target=4){ const raw=max/target, p=Math.pow(10,Math.floor(Math.log10(raw))); for (const m of [1,2,2.5,5,10]) if (m*p>=raw) return m*p; return 10*p; }
+const cw = (id, min=340) => Math.max(min, Math.round(document.getElementById(id).clientWidth || 600));
+const tip = (title, lines) => `<b>${esc(title)}</b><br>` + lines.map(l=>`<span class="tn">${l}</span>`).join('<br>');
+const rowTip = (label, a) => tip(label, [`Conversion ${pct(a.rate)}`, `${num(a.c)} of ${num(a.n)} contacts`]);
+function hbarPath(x0,y,w,h,r=4){ r=Math.min(r,w/2,h/2); if (w<=0) return ''; return `M${x0} ${y}h${w-r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w-r)}z`; }
+function vbarPath(x,yb,w,h,r=4){ r=Math.min(r,w/2,h/2); if (h<=0) return ''; return `M${x} ${yb}v${-(h-r)}a${r} ${r} 0 0 1 ${r} ${-r}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-r}z`; }
+
+/* Horizontal bars: rows = [{label, a, cls, sub}] */
+function hbars(id, rows, o={}){
+  const W=cw(id), narrow=W<520, L=narrow?Math.min(o.L||150,104):(o.L||150), R=narrow?100:150, rh=30, T=22, H=T+rows.length*rh+22;
+  const max = Math.max(...rows.map(r=>r.a.rate||0), o.avg||0) * 1.04 || 1;
+  const x = v => L + v/max*(W-L-R), step = niceStep(max);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria||'')}">`;
+  for (let v=0; v<=max+1e-9; v+=step) s += `<line class="g-grid" x1="${x(v)}" x2="${x(v)}" y1="${T-4}" y2="${H-4}"/><text class="t-ink2" x="${x(v)}" y="${T-9}" font-size="11" text-anchor="middle">${pct(v,0)}</text>`;
+  if (o.avg!=null) s += `<line class="g-avg" x1="${x(o.avg)}" x2="${x(o.avg)}" y1="${T-4}" y2="${H-18}" pointer-events="none"/><text class="t-ink2" x="${x(o.avg)}" y="${H-4}" font-size="11" text-anchor="middle">avg ${pct(o.avg)}</text>`;
+  rows.forEach((r,i)=>{ const y=T+i*rh, bh=18, by=y+(rh-bh)/2, small = o.minN && r.a.n<o.minN;
+    s += `<g class="row"><rect class="hit" x="0" y="${y}" width="${W}" height="${rh}" data-tip="${esc(rowTip(r.label, r.a))}"/>`;
+    s += `<text class="t-ink" x="${L-10}" y="${y+rh/2+4}" font-size="12.5" text-anchor="end">${esc(r.label)}</text>`;
+    s += `<path class="mk ${small?'m-muted':(r.cls||'m-s1')}" d="${hbarPath(L,by,x(r.a.rate||0)-L,bh)}" pointer-events="none"/>`;
+    s += `<text class="t-ink halo" x="${x(r.a.rate||0)+6}" y="${y+rh/2+4}" font-size="12" font-weight="600" pointer-events="none">${pct(r.a.rate)}<tspan class="t-ink2" font-weight="400" dx="6">${r.sub!=null?r.sub:num(r.a.n)}</tspan></text></g>`;
+  });
+  s += `<line class="g-axis" x1="${L}" x2="${L}" y1="${T-4}" y2="${H-4}"/>`;
+  s += `</svg>`;
+  document.getElementById(id).innerHTML = s;
+}
+/* Vertical bars */
+function vbars(id, rows, o={}){
+  const W=cw(id), H=o.H||230, L=40, B=28, T=14, R=52, n=rows.length;
+  const max = Math.max(...rows.map(r=>r.a.rate||0), o.avg||0) * 1.12 || 1, step=niceStep(max);
+  const bw=(W-L-R)/n, y = v => H-B-(v/max)*(H-B-T);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria||'')}">`;
+  for (let v=0; v<=max+1e-9; v+=step) s += `<line class="g-grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="t-ink2" x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end">${pct(v,0)}</text>`;
+  rows.forEach((r,i)=>{ const x0=L+i*bw, w=Math.min(bw*0.68, 46), xb=x0+(bw-w)/2, v=r.a.rate||0;
+    s += `<rect class="hit" x="${x0}" y="${T}" width="${bw}" height="${H-T}" data-tip="${esc(rowTip(r.tipLabel||r.label, r.a))}"/>`;
+    s += `<path class="mk ${r.cls||'m-s1'}" d="${vbarPath(xb,H-B,w,H-B-y(v))}" pointer-events="none"/>`;
+    if (o.labels!==false && (!o.labelIf || o.labelIf(r,i))) s += `<text class="t-ink halo" x="${x0+bw/2}" y="${y(v)-5}" font-size="11.5" font-weight="600" text-anchor="middle" pointer-events="none">${pct(v, o.dec??1)}</text>`;
+    s += `<text class="t-ink2" x="${x0+bw/2}" y="${H-B+16}" font-size="11.5" text-anchor="middle" pointer-events="none">${esc(r.label)}</text>`;
+  });
+  s += `<line class="g-axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>`;
+  if (o.avg!=null) s += `<line class="g-avg" x1="${L}" x2="${W-R}" y1="${y(o.avg)}" y2="${y(o.avg)}" pointer-events="none"/><text class="t-ink2" x="${W-R+6}" y="${y(o.avg)+4}" font-size="11">avg ${pct(o.avg)}</text>`;
+  s += `</svg>`;
+  document.getElementById(id).innerHTML = s;
+}
+
+function renderKpis(t){
+  const k = [
+    ['Contacts', num(t.n), `${num(t.s)} calls dialled`],
+    ['Reach → lead', pct(t.l/t.n), `${num(t.l)} calls of 60 s+`],
+    ['Lead → customer', pct(t.cl/t.l), `${num(t.cl)} of ${num(t.l)} leads`],
+    ['Conversion rate', pct(t.rate), `${num(t.c)} customers`],
+    ['Calls per customer', t.c ? (t.s/t.c).toFixed(1) : '–', 'dials per subscription'],
+  ];
+  document.getElementById('kpis').innerHTML = k.map(([l,v,d])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+}
+function renderFunnel(t){
+  const st4 = [
+    {name:'Reach', def:'all contacts', v:t.n, cls:'m-f1'},
+    {name:'Lead', def:'call ≥ 60 s', v:t.l, cls:'m-f2'},
+    {name:'Qualified', def:'call ≥ 3 min', v:t.q, cls:'m-f3'},
+    {name:'Customer', def:'subscribed', v:t.c, cls:'m-f4'},
+  ];
+  const W=cw('c-funnel'), L=W<520?84:110, R=W<520?92:150, bh=34, gap=26, T=6, H=T+st4.length*bh+(st4.length-1)*gap+6;
+  const x = v => (W-L-R) * v / (t.n||1);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Funnel from reach to customer">`;
+  st4.forEach((f,i)=>{ const y=T+i*(bh+gap), w=Math.max(x(f.v),2);
+    s += `<rect class="hit" x="0" y="${y}" width="${W}" height="${bh}" data-tip="${esc(tip(f.name+' ('+f.def+')', [num(f.v)+' prospects', pct(f.v/t.n)+' of reach']))}"/>`;
+    s += `<text class="t-ink" x="0" y="${y+15}" font-size="13" font-weight="600" pointer-events="none">${f.name}</text><text class="t-ink2" x="0" y="${y+30}" font-size="11" pointer-events="none">${f.def}</text>`;
+    s += `<path class="${f.cls}" d="${hbarPath(L,y,w,bh)}" pointer-events="none"/>`;
+    s += `<text class="t-ink" x="${L+w+8}" y="${y+16}" font-size="13" font-weight="600" pointer-events="none">${num(f.v)}</text><text class="t-ink2" x="${L+w+8}" y="${y+30}" font-size="11" pointer-events="none">${pct(f.v/t.n)} of reach</text>`;
+    if (i>0){ const prev=st4[i-1].v, lost=prev-f.v, yy=y-gap/2+4;
+      s += `<text x="${L}" y="${yy}" font-size="11.5" pointer-events="none"><tspan class="t-bad">▼ ${num(lost)} lost (${pct(lost/prev,0)})</tspan><tspan class="t-ink2" dx="8">${pct(f.v/prev)} carry on</tspan></text>`; }
+  });
+  s += `</svg>`;
+  document.getElementById('c-funnel').innerHTML = s;
+}
+function renderChYear(){
+  const W=cw('c-chyear'),H=230,L=40,B=28,T=14,R=8, yrs=[2008,2009,2010];
+  const g = {}; for (const r of D.total){ g[r[0]+r[1]] = {n:r[2], c:r[3], rate:r[3]/r[2]}; }
+  const max=0.65, step=niceStep(max), y=v=>H-B-(v/max)*(H-B-T), gw=(W-L-R)/3, bw=Math.min(44,gw*0.4);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Conversion by year and channel">`;
+  for (let v=0; v<=max+1e-9; v+=step) s += `<line class="g-grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="t-ink2" x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end">${pct(v,0)}</text>`;
+  yrs.forEach((yr,i)=>{ const cx=L+i*gw+gw/2;
+    [['cellular','m-s1','Mobile',-bw-1],['telephone','m-s2','Landline',1]].forEach(([ch,cls,lab,dx])=>{
+      const a=g[yr+ch], xb=cx+dx;
+      s += `<rect class="hit" x="${xb}" y="${T}" width="${bw}" height="${H-B-T}" data-tip="${esc(rowTip(yr+' · '+lab, a))}"/>`;
+      s += `<path class="mk ${cls}" d="${vbarPath(xb,H-B,bw,H-B-y(a.rate))}" pointer-events="none"/>`;
+      s += `<text class="t-ink" x="${xb+bw/2}" y="${y(a.rate)-5}" font-size="11.5" font-weight="600" text-anchor="middle" pointer-events="none">${pct(a.rate)}</text>`; });
+    s += `<text class="t-ink2" x="${cx}" y="${H-B+16}" font-size="12" text-anchor="middle">${yr}</text>`; });
+  s += `<line class="g-axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/></svg>`;
+  document.getElementById('c-chyear').innerHTML = s;
+}
+function renderCalls(t){
+  const m = agg('campaign_k'), rows=[];
+  for (let k=1;k<=15;k++){ const a=m.get(String(k)); if (a) rows.push({label: k===15?'15+':String(k), tipLabel:(k===15?'15 or more calls':k+(k===1?' call':' calls')), a}); }
+  vbars('c-calls', rows, {avg:t.rate, labelIf:(r,i)=>[0,2,5,9].includes(i)||i===rows.length-1, aria:'Conversion by number of calls'});
+  let beyond=0, cAfter=0;
+  for (const a of m.values()){ const k=+a.k; if (k>3){ beyond += a.s - 3*a.n; cAfter += a.c; } }
+  document.getElementById('effort').innerHTML =
+    `<div><div class="v">${num(beyond)}</div><div class="l">calls beyond the 3rd</div></div>`+
+    `<div><div class="v">${pct(beyond/(t.s||1))}</div><div class="l">of all dialling effort</div></div>`+
+    `<div><div class="v">${pct(cAfter/(t.c||1))}</div><div class="l">of customers came from it</div></div>`;
+}
+function renderTrend(){
+  const periods = [...new Set(D.period.map(r=>r[2]))].sort(), m = agg('period');
+  const W=cw('c-trend'), H=230, L=44, R=12, T=14, B=8, n=periods.length, bw=(W-L-R)/n;
+  const xc = i => L + i*bw + bw/2;
+  const max = Math.max(0.1, ...[...m.values()].map(a=>a.rate||0))*1.1, step=niceStep(max), y=v=>H-B-(v/max)*(H-B-T);
+  const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const plab = p => mon.at(+p.slice(5)-1)+' '+p.slice(0,4);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly conversion rate">`;
+  for (let v=0; v<=max+1e-9; v+=step) s += `<line class="g-grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="t-ink2" x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end">${pct(v,0)}</text>`;
+  periods.forEach((p,i)=>{ if (i>0 && p.slice(0,4)!==periods[i-1].slice(0,4)) s += `<line class="g-axis" x1="${L+i*bw}" x2="${L+i*bw}" y1="${T}" y2="${H-B}" stroke-dasharray="2 3"/>`; });
+  let d='', pen=false, prevYear=null;
+  periods.forEach((p,i)=>{ const a=m.get(p); if (!a || !a.n){ pen=false; return; }
+    const gapYear = prevYear!==null && p.slice(0,4)!==prevYear; prevYear=p.slice(0,4);
+    d += (pen && !gapYear ? 'L':'M') + xc(i) + ' ' + y(a.rate); pen=true; });
+  s += `<path class="l-s1" d="${d}"/>`;
+  periods.forEach((p,i)=>{ const a=m.get(p); if (!a || !a.n) return; const small=a.n<100;
+    s += `<rect class="hit" x="${L+i*bw}" y="${T}" width="${bw}" height="${H-T}" data-tip="${esc(rowTip(plab(p), a))}"/>`;
+    s += `<circle cx="${xc(i)}" cy="${y(a.rate)}" r="4" ${small?'class="mk" style="fill:var(--surface);stroke:var(--s1);stroke-width:2"':'class="mk m-s1" style="stroke:var(--surface);stroke-width:2"'} pointer-events="none"/>`; });
+  s += `</svg>`;
+  document.getElementById('c-trend').innerHTML = s;
+  /* volume */
+  const VH=150, VT=10, VB=34, vmax=Math.max(1,...[...m.values()].map(a=>a.n))*1.08, vstep=niceStep(vmax,3), vy=v=>VH-VB-(v/vmax)*(VH-VB-VT);
+  let v = `<svg viewBox="0 0 ${W} ${VH}" role="img" aria-label="Monthly contacts">`;
+  for (let q=0; q<=vmax+1e-9; q+=vstep) v += `<line class="g-grid" x1="${L}" x2="${W-R}" y1="${vy(q)}" y2="${vy(q)}"/><text class="t-ink2" x="${L-6}" y="${vy(q)+4}" font-size="11" text-anchor="end">${q>=1000?(q/1000)+'k':q}</text>`;
+  periods.forEach((p,i)=>{ const a=m.get(p)||{n:0,c:0,rate:null}, w=Math.min(bw*0.7,26), xb=xc(i)-w/2;
+    v += `<rect class="hit" x="${L+i*bw}" y="${VT}" width="${bw}" height="${VH-VT}" data-tip="${esc(tip(plab(p), [num(a.n)+' contacts', 'Conversion '+pct(a.rate)]))}"/>`;
+    v += `<path class="mk m-muted" d="${vbarPath(xb,VH-VB,w,VH-VB-vy(a.n))}" pointer-events="none"/>`;
+    const mo=+p.slice(5); if (i===0 || p.slice(0,4)!==periods[i-1].slice(0,4)) v += `<text class="t-ink" x="${L+i*bw+2}" y="${VH-8}" font-size="11.5" font-weight="600">${p.slice(0,4)}</text>`;
+    v += `<text class="t-ink2" x="${xc(i)}" y="${VH-VB+13}" font-size="10.5" text-anchor="middle">${mon.at(mo-1).slice(0,1)}</text>`; });
+  v += `<line class="g-axis" x1="${L}" x2="${W-R}" y1="${VH-VB}" y2="${VH-VB}"/></svg>`;
+  document.getElementById('c-vol').innerHTML = v;
+}
+const ORDER = {
+  month:['mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
+  day_of_week:['mon','tue','wed','thu','fri'],
+  age_band:['<25','25-34','35-44','45-54','55-64','65+'],
+  dur_band:['<1 min','1-3 min','3-5 min','5-10 min','10+ min'],
+  poutcome:['nonexistent','failure','success'],
+  returning:['new','returning'],
+};
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const LABEL = {nonexistent:'No prior campaign', failure:'Failed before', success:'Converted before', new:'New', returning:'Returning', unknown:'Unknown', 'basic.4y':'Basic 4 yrs', 'basic.6y':'Basic 6 yrs', 'basic.9y':'Basic 9 yrs', 'high.school':'High school', 'professional.course':'Professional course', 'university.degree':'University degree', 'admin.':'Admin', 'blue-collar':'Blue-collar', 'self-employed':'Self-employed'};
+const lab = k => LABEL[k] || cap(k);
+function ordered(dim){ const m=agg(dim); return ORDER[dim].filter(k=>m.has(k)).map(k=>({k, a:m.get(k)})); }
+function renderAll(){
+  const t = totals();
+  document.getElementById('scope').textContent = `Showing ${num(t.n)} contacts`;
+  renderKpis(t); renderFunnel(t);
+  vbars('c-dur', ordered('dur_band').map(r=>({label:r.k, a:r.a})), {avg:t.rate, aria:'Conversion by call length'});
+  renderCalls(t);
+  hbars('c-pout', ordered('poutcome').map(r=>({label:lab(r.k), a:r.a, sub:pct(r.a.n/t.n)+' of contacts'})), {avg:t.rate, L:130, aria:'Conversion by previous outcome'});
+  hbars('c-ret', ordered('returning').map(r=>({label:lab(r.k), a:r.a, sub:pct(r.a.n/t.n)+' of contacts', cls:'m-s1'})), {avg:t.rate, L:130, aria:'New vs returning'});
+  renderTrend();
+  vbars('c-month', ordered('month').map(r=>({label:cap(r.k), a:r.a})), {avg:t.rate, dec:0, aria:'Conversion by calendar month'});
+  vbars('c-day', ordered('day_of_week').map(r=>({label:cap(r.k), a:r.a})), {avg:t.rate, aria:'Conversion by weekday'});
+  const m = agg(st.seg);
+  let rows = [...m.values()].map(a=>({label:lab(a.k), a, sub:pct(a.n/t.n)+' of contacts'}));
+  if (ORDER[st.seg]) rows = ORDER[st.seg].filter(k=>m.has(k)).map(k=>({label:lab(k), a:m.get(k), sub:pct(m.get(k).n/t.n)+' of contacts'}));
+  else rows.sort((p,q)=>(q.a.rate||0)-(p.a.rate||0));
+  hbars('c-seg', rows, {avg:t.rate, minN:50, L:160, aria:'Conversion by segment'});
+}
+function wire(id, key){
+  const g=document.getElementById(id);
+  g.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+    st[key]=b.dataset.v; g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    try{ localStorage.setItem('tdf-'+key, st[key]); }catch(_){}
+    renderAll(); });
+  try{ const v=localStorage.getItem('tdf-'+key); const b=v && g.querySelector(`button[data-v="${CSS.escape(v)}"]`); if (b){ st[key]=v; g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); } }catch(_){}
+}
+wire('f-year','year'); wire('f-ch','ch'); wire('f-seg','seg');
+renderChYear(); renderAll();
+let rz, lastW=innerWidth; addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if (innerWidth!==lastW){ lastW=innerWidth; renderChYear(); renderAll(); } }, 150); });
+
+/* tooltip */
+const T = document.getElementById('tip');
+function place(e){ const pad=14, w=T.offsetWidth, h=T.offsetHeight; let x=e.clientX+pad, y=e.clientY+pad;
+  if (x+w>innerWidth-8) x=e.clientX-w-pad; if (y+h>innerHeight-8) y=e.clientY-h-pad; T.style.left=Math.max(8,x)+'px'; T.style.top=Math.max(8,y)+'px'; }
+document.addEventListener('pointermove', e=>{ const el=e.target.closest && e.target.closest('[data-tip]');
+  if (el){ if (T.dataset.src!==el.dataset.tip){ T.innerHTML=el.dataset.tip; T.dataset.src=el.dataset.tip; } T.style.opacity=1; place(e); }
+  else { T.style.opacity=0; T.dataset.src=''; } });
+document.addEventListener('pointerleave', ()=>{ T.style.opacity=0; });
+</script>
