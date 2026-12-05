@@ -2,7 +2,7 @@
 
 An end-to-end analysis of **41,176 phone contacts** from a Portuguese bank's term-deposit campaigns (May 2008 to Nov 2010). The goals: measure the conversion funnel, find where prospects drop off, compare channels, campaigns and time periods, and recommend ways to raise conversions.
 
-**[View the interactive dashboard →](https://faisal0068.github.io/bank-marketing-funnel/)**
+**[View the interactive dashboard →](https://faisal0068.github.io/FUTURE_DS_03/)**
 
 ![Dashboard overview](images/dashboard_overview.png)
 
